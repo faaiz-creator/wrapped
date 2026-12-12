@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BRAND WRAPPED — 2026 AI Studio Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="phone-frame" id="app-frame">
+    <!-- Top AI Studio Utility Bar -->
+    <header class="top-bar">
+      <div class="edition-pill">
+        <span class="sparkle-icon">✦</span> 2026 WRAPPED • AI STUDIO
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-pill" id="btn-api-settings" title="Configure Gemini API Key">
+          <span class="dot-live" id="api-status-dot"></span> AI API
+        </button>
+        <button type="button" class="icon-pill" id="btn-sound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: 10-SECOND ENTRY (ZERO JAMMIE INTRO) -->
+    <section class="screen active" id="screen-entry">
+      <div class="entry-hero">
+        <div class="eyebrow">NO SIGNUP • NO QUESTIONNAIRE • REAL AI AUDIT</div>
+        <h1 class="hero-title">
+          Your brand had a year. <span class="gradient-text">Let’s expose it.</span> ✦
+        </h1>
+        <p class="hero-sub">
+          Drop your brand name, website, or Instagram handle. Our AI audits your real public footprint and builds your 6-slide 2026 Wrapped.
+        </p>
+      </div>
+
+      <form id="unwrap-form" class="entry-form" autocomplete="off">
+        <div class="field-group">
+          <label for="input-brand">BRAND NAME <span class="opt">(or paste link below)</span></label>
+          <input type="text" id="input-brand" placeholder="e.g. Mamaearth, Blue Tokai, Nothing" />
+        </div>
+
+        <div class="field-group">
+          <label for="input-url">WEBSITE OR INSTAGRAM HANDLE <span class="opt">(recommended)</span></label>
+          <input type="text" id="input-url" placeholder="e.g. bluetokaicoffee.com or @bewakoofofficial" />
+        </div>
+
+        <div class="field-group">
+          <label>QUICK VIBE FILTER</label>
+          <div class="cat-pills" id="category-pills">
+            <button type="button" class="cat-pill active" data-cat="auto">✦ Auto</button>
+            <button type="button" class="cat-pill" data-cat="D2C & Skincare">🧴 D2C</button>
+            <button type="button" class="cat-pill" data-cat="Coffee & F&B">☕ Coffee</button>
+            <button type="button" class="cat-pill" data-cat="Streetwear & Fashion">👟 Streetwear</button>
+            <button type="button" class="cat-pill" data-cat="AI & SaaS">🤖 AI / SaaS</button>
+          </div>
+        </div>
+
+        <div class="sample-row">
+          <span class="sample-label">Try live:</span>
+          <button type="button" class="sample-chip" data-name="Blue Tokai Coffee" data-url="https://bluetokaicoffee.com">Blue Tokai</button>
+          <button type="button" class="sample-chip" data-name="Mamaearth" data-url="https://mamaearth.in">Mamaearth</button>
+          <button type="button" class="sample-chip" data-name="Nothing" data-url="https://intl.nothing.tech">Nothing</button>
+        </div>
+
+        <div id="entry-error" class="error-banner hidden"></div>
+
+        <button type="submit" class="cta-primary" id="btn-unwrap">
+          <span>✦ UNWRAP MY BRAND</span>
+          <span class="arrow">→</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- SCREEN 2: LIVE AI BRAND AUDIT LOADER -->
+    <section class="screen" id="screen-audit">
+      <div class="audit-card">
+        <div class="scanner-ring">
+          <div class="scanner-core">✦</div>
+        </div>
+        <div class="audit-badge" id="audit-target-label">AUDITING BRAND...</div>
+        <h2 class="audit-title" id="audit-headline">Scanning public footprint...</h2>
+
+        <div class="audit-steps" id="audit-steps">
+          <div class="audit-step active" data-step="0">
+            <span class="step-icon">⚡</span>
+            <div>
+              <strong>Fetching public metadata &amp; handle signals</strong>
+              <small id="step-0-detail">Resolving website &amp; social headers...</small>
+            </div>
+          </div>
+          <div class="audit-step" data-step="1">
+            <span class="step-icon">🔎</span>
+            <div>
+              <strong>Running Google Search Grounding</strong>
+              <small id="step-1-detail">Verifying products, positioning &amp; real tagline...</small>
+            </div>
+          </div>
+          <div class="audit-step" data-step="2">
+            <span class="step-icon">🧠</span>
+            <div>
+              <strong>Decoding brand voice &amp; founder obsessions</strong>
+              <small id="step-2-detail">Separating real identity from marketing buzzwords...</small>
+            </div>
+          </div>
+          <div class="audit-step" data-step="3">
+            <span class="step-icon">🎬</span>
+            <div>
+              <strong>Rendering 6 shareable 9:16 story cards</strong>
+              <small id="step-3-detail">Preparing downloadable PNG exports...</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: 6-SLIDE INTERACTIVE STORY VIEWER -->
+    <section class="screen" id="screen-story">
+      <div class="story-progress" id="story-progress"></div>
+
+      <div class="story-meta-bar">
+        <button type="button" class="dossier-pill" id="btn-open-dossier">
+          ✦ Verified Brand Dossier ▾
+        </button>
+        <button type="button" class="close-story" id="btn-restart" title="Start Over">✕</button>
+      </div>
+
+      <!-- Tap Zones -->
+      <div class="tap-zone tap-left" id="tap-prev"></div>
+      <div class="tap-zone tap-right" id="tap-next"></div>
+
+      <!-- Slides Container -->
+      <div class="slides-viewport" id="slides-viewport">
+        <!-- Slide 1 -->
+        <article class="story-slide theme-1 active" data-index="0">
+          <div class="slide-kicker">01 / 06 • YOUR BRAND’S 2026</div>
+          <div class="aura-stage" id="s1-aura-stage"></div>
+          <div class="brand-chip" id="s1-brand">BRAND</div>
+          <div class="cat-chip" id="s1-cat">CATEGORY</div>
+          <h2 class="slide-big" id="s1-hook">2026 was not ready for you.</h2>
+          <p class="slide-sub" id="s1-sub">Loading your real brand story...</p>
+          <div class="aura-pills" id="s1-pills"></div>
+          <div class="slide-footer-tag">BRAND WRAPPED • 2026</div>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+
+        <!-- Slide 2 -->
+        <article class="story-slide theme-2" data-index="1">
+          <div class="slide-kicker">02 / 06 • YOUR BRAND ENERGY</div>
+          <h2 class="slide-med">Unofficial 2026 operating split:</h2>
+          <div class="gauge-stage" id="s2-gauge-stage"></div>
+          <div class="spectrum-bar" id="s2-spectrum">
+            <div class="spectrum-fill-a" id="s2-bar-a"></div>
+            <div class="spectrum-fill-b" id="s2-bar-b"></div>
+          </div>
+          <div class="energy-bars">
+            <div class="energy-block">
+              <div class="energy-num" id="s2-pct-a">78%</div>
+              <div class="energy-label" id="s2-label-a">Pure founder ambition</div>
+            </div>
+            <div class="energy-block alt">
+              <div class="energy-num" id="s2-pct-b">22%</div>
+              <div class="energy-label" id="s2-label-b">Refreshing Instagram insights</div>
+            </div>
+          </div>
+          <p class="fictional-disclaimer" id="s2-note">*Playful brand-vibe estimate — zero private analytics harmed.</p>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+
+        <!-- Slide 3 (Interactive Holographic Flip Card) -->
+        <article class="story-slide theme-3" data-index="2">
+          <div class="slide-kicker">03 / 06 • BRAND PERSONALITY</div>
+          <div class="holo-card" id="s3-holo-card">
+            <div class="holo-glare"></div>
+            <div class="rarity-badge" id="s3-rarity">TOP 1% FOUNDER SPECIES</div>
+            <div class="emblem-stage" id="s3-emblem-stage"></div>
+            <div class="archetype-badge">OFFICIAL ARCHETYPE</div>
+            <h2 class="slide-big" id="s3-archetype">The Main Character</h2>
+            <div class="roast-box" id="s3-roast-box">
+              <p id="s3-roast">Your brand personality roast goes here.</p>
+            </div>
+          </div>
+          <button type="button" class="interactive-chip" id="btn-flip-roast">
+            ✨ Tap for 2026 Highlight
+          </button>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+
+        <!-- Slide 4 -->
+        <article class="story-slide theme-4" data-index="3">
+          <div class="marquee-bg" id="s4-marquee" aria-hidden="true"></div>
+          <div class="slide-kicker">04 / 06 • 2026 CRAFT &amp; SIGNATURE FOCUS</div>
+          <div class="loop-meter" id="s4-loop-meter">17x REPEATED</div>
+          <h2 class="slide-big" id="s4-obsession">Changing the packaging for the 17th time.</h2>
+          <div class="evidence-card">
+            <span class="ev-label">PUBLIC EVIDENCE</span>
+            <p id="s4-evidence">Grounded in your real products and website copy.</p>
+          </div>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+
+        <!-- Slide 5 (Interactive Stamp Reaction) -->
+        <article class="story-slide theme-5" data-index="4">
+          <div class="slide-kicker">05 / 06 • 2026 FOUNDER HONOR</div>
+          <div class="trophy-stage" id="s5-trophy-stage"></div>
+          <div class="trophy-badge">🏆 2026 FOUNDER HONOR</div>
+          <h2 class="slide-big" id="s5-award">Most Likely to Call a Rebrand a Growth Strategy.</h2>
+          <p class="slide-sub" id="s5-citation">Awarded based on your 2026 digital footprint.</p>
+          <div id="stamp-overlay" class="stamp-overlay hidden">🔥 SO TRUE</div>
+          <div class="stamp-controls">
+            <button type="button" class="stamp-btn" data-stamp="🔥 SO TRUE">🔥 So True</button>
+            <button type="button" class="stamp-btn" data-stamp="🚀 PROUD MOMENT">🚀 Proud Moment</button>
+            <button type="button" class="stamp-btn" data-stamp="🙌 TEAM EFFORT">🙌 Team Effort</button>
+          </div>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+
+        <!-- Slide 6 (2026 Brand Receipt Poster) -->
+        <article class="story-slide theme-6" data-index="5">
+          <div class="slide-kicker">06 / 06 • 2026 BRAND RECEIPT</div>
+          <div class="receipt-card" id="s6-receipt-card">
+            <div class="receipt-header">
+              <span class="receipt-brand" id="s6-receipt-brand">BRAND</span>
+              <span class="receipt-rarity" id="s6-receipt-rarity">2026 WRAPPED</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key">ARCHETYPE</span>
+              <span class="receipt-val" id="s6-receipt-arch">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key">ENERGY SPLIT</span>
+              <span class="receipt-val" id="s6-receipt-split">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key">TOP OBSESSION</span>
+              <span class="receipt-val" id="s6-receipt-obs">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key">2026 AWARD</span>
+              <span class="receipt-val" id="s6-receipt-award">—</span>
+            </div>
+            <div class="receipt-divider"></div>
+            <div class="receipt-forecast">
+              <span class="receipt-key">🔮 2027 FORECAST</span>
+              <p class="receipt-pred" id="s6-prediction">Next year, the whole team finally agrees on the brand voice.</p>
+            </div>
+            <div class="receipt-keywords" id="s6-receipt-keywords"></div>
+            <p class="receipt-sub" id="s6-sub">Screenshot &amp; tag your co-founder.</p>
+          </div>
+          <div class="s6-cta-row">
+            <button type="button" class="interactive-chip" id="btn-challenge-s6">⚡ Challenge a Founder Friend</button>
+            <button type="button" class="cta-secondary" id="btn-to-jammie">
+              Continue to Final Reveal →
+            </button>
+          </div>
+          <div class="jammie-watermark">✦ Made with jammie • brandwrapped.app</div>
+        </article>
+      </div>
+
+      <!-- Viral Story Caption Copy Pill -->
+      <div class="caption-pill" id="caption-copy-pill">
+        <span class="caption-text" id="caption-text">My brand spent 2026 being exposed by AI 💀 Unwrap yours →</span>
+        <button type="button" class="caption-copy-btn" id="btn-copy-caption">Copy Caption</button>
+      </div>
+
+      <!-- Bottom Share & Download Bar -->
+      <footer class="story-actions">
+        <button type="button" class="action-btn primary" id="btn-post-story">📸 Post to Story (1-Tap Share)</button>
+        <button type="button" class="action-btn" id="btn-download-png">⬇ Save PNG</button>
+      </footer>
+    </section>
+
+    <!-- SCREEN 4: POST-REVEAL JAMMIE INTRODUCTION -->
+    <section class="screen" id="screen-jammie">
+      <div class="jammie-card">
+        <div class="jammie-pill">NOW THAT YOUR BRAND IS EXPOSED...</div>
+        <h2 class="jammie-title">Your brand has a personality.<br/>But does your entire team know it?</h2>
+        <p class="jammie-copy">
+          Your agency, creators, and marketing team might all describe <strong id="jammie-brand-name">your brand</strong> differently.
+        </p>
+
+        <div class="jammie-box">
+          <div class="jammie-logo">Meet jammie.</div>
+          <p class="jammie-tagline">Fresh ideas for your brand, spread daily. Keep your team, creators, and voice aligned in one place.</p>
+
+          <form id="waitlist-form" class="waitlist-form">
+            <input type="email" id="waitlist-email" required placeholder="founder@yourbrand.com" />
+            <button type="submit" class="cta-primary">Join the Jammie waitlist →</button>
+          </form>
+          <div id="waitlist-success" class="waitlist-success hidden">
+            🎉 You’re on the Jammie early-access list!
+          </div>
+          <a
+            href="https://jammie.ai/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cta-secondary"
+            id="btn-explore-jammie"
+            style="display: block; text-align: center; text-decoration: none; margin-top: 10px;"
+          >
+            Explore Jammie →
+          </a>
+        </div>
+
+        <button type="button" class="cta-secondary" id="btn-challenge-jammie" style="margin-top: 12px; width: 100%;">
+          ⚡ Challenge a Founder Friend
+        </button>
+
+        <div class="jammie-footer-links">
+          <button type="button" class="link-btn" id="btn-replay-slides">← Replay My 6 Slides</button>
+          <button type="button" class="link-btn" id="btn-unwrap-another">Unwrap Another Brand</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: VERIFIED BRAND DOSSIER -->
+    <div class="modal-backdrop hidden" id="dossier-modal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3>✦ Verified AI Brand Dossier</h3>
+          <button type="button" class="close-modal" id="btn-close-dossier">✕</button>
+        </div>
+        <div class="dossier-body" id="dossier-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: GEMINI API KEY / BACKEND CONFIG -->
+    <div class="modal-backdrop hidden" id="api-modal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3>✦ Gemini AI Connection</h3>
+          <button type="button" class="close-modal" id="btn-close-api">✕</button>
+        </div>
+        <div class="api-body">
+          <p class="api-help">
+            When running via <code>node server.js</code>, your <code>.env</code> key is used automatically. You can also paste a Gemini API key override below.
+          </p>
+          <label for="modal-api-key">GEMINI API KEY (optional override)</label>
+          <input type="password" id="modal-api-key" placeholder="AIzaSy..." />
+          <button type="button" class="cta-primary" id="btn-save-api">Save Connection</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
