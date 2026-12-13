@@ -81,14 +81,15 @@ export default async function handler(req, res) {
 
   try {
     const { brandName = "", handleOrUrl = "", categoryHint = "auto", apiKey } = req.body || {};
-    const resolvedKey = (apiKey || process.env.GEMINI_API_KEY || "").trim();
+    const keys = [apiKey, process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2]
+      .map((k) => (k || "").trim())
+      .filter(Boolean);
 
-    if (!resolvedKey) {
+    if (!keys.length) {
       return res.status(500).json({ error: "Server missing GEMINI_API_KEY in Vercel Environment Variables." });
     }
 
     const scraped = await scrapeWebsiteSignals(handleOrUrl);
-    const ai = new GoogleGenAI({ apiKey: resolvedKey });
 
     const prompt = `You are an inspiring, celebratory brand strategist creating "BRAND WRAPPED: 2026 Founder Edition".
 Research the real brand below using Google Search and scraped metadata, then celebrate their real 2026 work, launches, and brand identity across 6 shareable slides.
@@ -98,16 +99,32 @@ Research the real brand below using Google Search and scraped metadata, then cel
 - Scraped Metadata: ${JSON.stringify(scraped || {})}
 Rules: Be celebratory, positive, and founder-proud (no insults or negative cynicism). Verify real products and 2026 highlights via Google Search. Never invent revenue or customer numbers; keep Slide 2 percentages as playful brand-energy splits summing to 100.`;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: prompt,
-      config: {
-        tools: [{ googleSearch: {} }],
-        responseMimeType: "application/json",
-        responseSchema: WRAPPED_SCHEMA,
-        temperature: 0.75
+    let response = null;
+    let lastErr = null;
+    for (const k of keys) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: k });
+        response = await ai.models.generateContent({
+          model: "gemini-3.5-flash-lite",
+          contents: prompt,
+          config: {
+            tools: [{ googleSearch: {} }],
+            responseMimeType: "application/json",
+            responseSchema: WRAPPED_SCHEMA,
+            temperature: 0.75
+          }
+        });
+        break;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || "");
+        if (err?.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+          continue;
+        }
+        throw err;
       }
-    });
+    }
+    if (!response) throw lastErr || new Error("All Gemini API keys exhausted.");
 
     const parsed = JSON.parse(response.text);
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];

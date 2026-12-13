@@ -53,9 +53,9 @@ async function scrapeMetadata(handleOrUrl) {
 app.post("/api/unwrap", async (req, res) => {
   try {
     const { brandName, handleOrUrl, categoryHint, apiKey } = req.body || {};
-    const key = apiKey || process.env.GEMINI_API_KEY;
+    const keys = [apiKey, process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2].filter(Boolean);
 
-    if (!key) {
+    if (!keys.length) {
       return res.status(400).json({ error: "Missing GEMINI_API_KEY in .env or request." });
     }
     if (!brandName && !handleOrUrl) {
@@ -63,7 +63,6 @@ app.post("/api/unwrap", async (req, res) => {
     }
 
     const scraped = await scrapeMetadata(handleOrUrl);
-    const ai = new GoogleGenAI({ apiKey: key });
 
     const prompt = `You are an admiring, insightful brand strategist creating an inspiring, celebratory 6-slide "2026 Brand Wrapped" showcase.
 Celebrate what this brand actually built, launched, and achieved in 2026. Use zero cynicism, zero insults, and zero negative sarcasm.
@@ -100,13 +99,29 @@ Return ONLY valid JSON matching this exact schema:
   "storyCaption": "proud, founder-ready 1-sentence Instagram Story caption tailored to this brand (e.g. 2026 was all about building [brandName]. Proud of our 2026 Brand Wrapped ✨ Unwrap yours →)"
 }`;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json"
+    let response = null;
+    let lastErr = null;
+    for (const k of keys) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: k });
+        response = await ai.models.generateContent({
+          model: "gemini-3.5-flash-lite",
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json"
+          }
+        });
+        break;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || "");
+        if (err?.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+          continue;
+        }
+        throw err;
       }
-    });
+    }
+    if (!response) throw lastErr || new Error("All Gemini API keys exhausted.");
 
     const text = response.text?.trim();
     if (!text) {
