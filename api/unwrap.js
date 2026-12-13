@@ -99,7 +99,7 @@ Research the real brand below using Google Search and scraped metadata, then cel
 Rules: Be celebratory, positive, and founder-proud (no insults or negative cynicism). Verify real products and 2026 highlights via Google Search. Never invent revenue or customer numbers; keep Slide 2 percentages as playful brand-energy splits summing to 100.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
