@@ -1,0 +1,121 @@
+import * as cheerio from "cheerio";
+import { GoogleGenAI } from "@google/genai";
+
+async function scrapeMetadata(handleOrUrl) {
+  if (!handleOrUrl) return null;
+  let url = handleOrUrl.trim();
+  if (url.startsWith("@")) return null;
+  if (!/^https?:\/\//i.test(url)) {
+    if (!url.includes(".")) return null;
+    url = `https://${url}`;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; BrandWrappedBot/1.0)" }
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    const title = $("title").text().trim();
+    const description =
+      $('meta[name="description"]').attr("content")?.trim() ||
+      $('meta[property="og:description"]').attr("content")?.trim() ||
+      "";
+    const h1 = $("h1").first().text().trim();
+
+    return { url, title, description, h1 };
+  } catch {
+    return null;
+  }
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed. Use POST." });
+  }
+
+  try {
+    const { brandName, handleOrUrl, categoryHint, apiKey } = req.body || {};
+    const key = apiKey || process.env.GEMINI_API_KEY;
+
+    if (!key) {
+      return res.status(400).json({ error: "Missing GEMINI_API_KEY in environment." });
+    }
+    if (!brandName && !handleOrUrl) {
+      return res.status(400).json({ error: "Provide a brand name, website URL, or handle." });
+    }
+
+    const scraped = await scrapeMetadata(handleOrUrl);
+    const ai = new GoogleGenAI({ apiKey: key });
+
+    const prompt = `You are an admiring, insightful brand strategist creating an inspiring, celebratory 6-slide "2026 Brand Wrapped" showcase.
+Celebrate what this brand actually built, launched, and achieved in 2026. Use zero cynicism, zero insults, and zero negative sarcasm.
+Brand Name: ${brandName || "Unknown"}
+Website / Handle: ${handleOrUrl || "None"}
+Category Hint: ${categoryHint || "Auto"}
+Scraped Website Metadata: ${scraped ? JSON.stringify(scraped) : "None"}
+
+Return ONLY valid JSON matching this exact schema:
+{
+  "brandName": "string",
+  "category": "string",
+  "tagline": "string",
+  "productsSummary": "string",
+  "brandVoice": "string",
+  "slide1_hook": "celebratory 1-sentence 2026 milestone & impact hook",
+  "slide1_sub": "inspiring subtitle highlighting flagship offerings or launches",
+  "slide2_pctA": 88,
+  "slide2_labelA": "positive superpower label (e.g. Relentless Innovation)",
+  "slide2_pctB": 12,
+  "slide2_labelB": "positive craft label (e.g. Obsessing Over Craft)",
+  "slide2_note": "1-sentence playful brand-vibe estimate note",
+  "slide3_archetype": "aspirational, prestigious 2-4 word title (e.g. The Category Architect)",
+  "slide3_roast": "proud 2-sentence celebratory spotlight of what sets their 2026 work apart",
+  "slide3_deeperRoast": "inspiring deep-dive takeaway about their 2026 execution",
+  "slide4_obsession": "2-4 word signature 2026 craft & focus",
+  "slide4_evidence": "1-2 sentence real public evidence from their site/offerings",
+  "slide5_award": "celebratory, share-worthy 2026 Founder Honor title",
+  "slide5_citation": "1-sentence proud citation",
+  "slide6_prediction": "ambitious, visionary 2027 forecast",
+  "slide6_sub": "short founder-proud closing line",
+  "rarityTag": "TOP 0.8% CATEGORY LEADER",
+  "receiptKeywords": ["trait one", "trait two", "trait three"],
+  "storyCaption": "proud, founder-ready 1-sentence Instagram Story caption tailored to this brand"
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash-lite",
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+        responseMimeType: "application/json"
+      }
+    });
+
+    const text = response.text?.trim();
+    if (!text) {
+      return res.status(502).json({ error: "Empty response from Gemini API." });
+    }
+
+    const wrapped = JSON.parse(text);
+    const sources = scraped?.url ? [{ title: scraped.title || scraped.url, uri: scraped.url }] : [];
+
+    return res.status(200).json({ wrapped, scraped, sources });
+  } catch (err) {
+    console.error("Error in /api/unwrap:", err);
+    return res.status(500).json({ error: err.message || "Failed to analyze brand." });
+  }
+}

@@ -90,6 +90,7 @@ body {
 .sparkle-icon {
   background: var(--gemini-grad);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   font-size: 13px;
 }
@@ -158,6 +159,7 @@ body {
 .gradient-text {
   background: var(--gemini-grad);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -332,6 +334,7 @@ input:focus {
   font-size: 26px;
   background: var(--gemini-grad);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: geminiSpinReverse 2.4s linear infinite;
 }
@@ -584,6 +587,7 @@ input:focus {
   font-weight: 800;
   background: var(--gemini-cool);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -723,6 +727,7 @@ input:focus {
   font-weight: 800;
   background: var(--gemini-grad);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 6px;
 }

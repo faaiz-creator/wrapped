@@ -123,6 +123,51 @@ Return ONLY valid JSON matching this exact schema:
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+app.post("/api/waitlist", async (req, res) => {
+  try {
+    const { email, brandName, category } = req.body || {};
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    if (!projectId) {
+      return res.status(500).json({ error: "FIREBASE_PROJECT_ID is not configured in .env." });
+    }
+
+    const apiKeyParam = process.env.FIREBASE_API_KEY ? `?key=${encodeURIComponent(process.env.FIREBASE_API_KEY)}` : "";
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/waitlist${apiKeyParam}`;
+
+    const fbRes = await fetch(firestoreUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: {
+          email: { stringValue: email.trim().toLowerCase() },
+          brandName: { stringValue: String(brandName || "") },
+          category: { stringValue: String(category || "") },
+          createdAt: { timestampValue: new Date().toISOString() }
+        }
+      })
+    });
+
+    if (!fbRes.ok) {
+      const errBody = await fbRes.text();
+      console.error("Firestore error:", errBody);
+      return res.status(502).json({ error: "Failed to save to Firebase Firestore." });
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("Error in /api/waitlist:", err);
+    return res.status(500).json({ error: err.message || "Waitlist signup failed." });
+  }
 });
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;

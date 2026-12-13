@@ -1,0 +1,9 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/unwrap.js": {
+      "maxDuration": 30
+    }
+  }
+}

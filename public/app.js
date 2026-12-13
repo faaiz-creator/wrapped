@@ -1,3 +1,26 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA0U6tYaKNteYVoPl3j_zhiZ6rEpN9aGnc",
+  authDomain: "jammie-waitlist.firebaseapp.com",
+  databaseURL: "https://jammie-waitlist-default-rtdb.firebaseio.com",
+  projectId: "jammie-waitlist",
+  storageBucket: "jammie-waitlist.firebasestorage.app",
+  messagingSenderId: "299624004463",
+  appId: "1:299624004463:web:72fcce7db37d0ea012c69a",
+  measurementId: "G-9P58L614GP"
+};
+
+const isFirebaseConfigured =
+  Boolean(firebaseConfig.apiKey) && !firebaseConfig.apiKey.startsWith("YOUR_");
+const db = isFirebaseConfigured ? getFirestore(initializeApp(firebaseConfig)) : null;
+
 (() => {
   "use strict";
 
@@ -107,10 +130,7 @@
       apiKey: state.apiKey || undefined
     };
 
-    const apiBase =
-      window.location.port === "3000" ? "" : "http://localhost:3000";
-
-    const res = await fetch(`${apiBase}/api/unwrap`, {
+    const res = await fetch("/api/unwrap", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -422,11 +442,48 @@
   on($("btn-open-dossier"), "click", () => $("dossier-modal").classList.remove("hidden"));
   on($("btn-close-dossier"), "click", () => $("dossier-modal").classList.add("hidden"));
 
-  on($("waitlist-form"), "submit", (e) => {
+  on($("waitlist-form"), "submit", async (e) => {
     e.preventDefault();
-    $("waitlist-success").classList.remove("hidden");
-    $("waitlist-email").value = "";
-    playTone(780, 0.12);
+    const emailInput = $("waitlist-email");
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const email = emailInput.value.trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      alert("Please enter a valid email address.");
+      return;
+    }
+    if (!isFirebaseConfigured || !db) {
+      alert("Firebase is not configured yet. Add your Firebase keys in public/app.js.");
+      return;
+    }
+
+    const origText = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Joining...";
+    }
+
+    try {
+      await addDoc(collection(db, "jammie_waitlist"), {
+        email,
+        brandName: state.wrapped?.brandName || "",
+        brandCategory: state.wrapped?.category || "",
+        brandArchetype: state.wrapped?.slide3_archetype || "",
+        sourceUrlOrHandle: document.getElementById("input-url")?.value.trim() || "",
+        referralSource: new URLSearchParams(window.location.search).get("ref") || "direct",
+        createdAt: serverTimestamp()
+      });
+
+      $("waitlist-success").classList.remove("hidden");
+      emailInput.value = "";
+      playTone(780, 0.12);
+    } catch (err) {
+      alert(err.message || "Could not save waitlist signup. Please try again.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
   });
 
   // 3D Holographic Card Tilt (Slide 3)
