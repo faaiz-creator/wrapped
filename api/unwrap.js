@@ -1,121 +1,124 @@
 import * as cheerio from "cheerio";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 
-async function scrapeMetadata(handleOrUrl) {
-  if (!handleOrUrl) return null;
-  let url = handleOrUrl.trim();
-  if (url.startsWith("@")) return null;
-  if (!/^https?:\/\//i.test(url)) {
-    if (!url.includes(".")) return null;
-    url = `https://${url}`;
-  }
+async function scrapeWebsiteSignals(rawUrl) {
+  if (!rawUrl) return null;
+  let url = rawUrl.trim();
+  if (url.startsWith("@")) url = `https://www.instagram.com/${url.slice(1)}/`;
+  else if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const timeout = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { "User-Agent": "Mozilla/5.0 (compatible; BrandWrappedBot/1.0)" }
     });
     clearTimeout(timeout);
-    if (!res.ok) return null;
+    if (!res.ok) return { url, status: res.status };
 
-    const html = await res.text();
-    const $ = cheerio.load(html);
-    const title = $("title").text().trim();
-    const description =
-      $('meta[name="description"]').attr("content")?.trim() ||
-      $('meta[property="og:description"]').attr("content")?.trim() ||
-      "";
-    const h1 = $("h1").first().text().trim();
-
-    return { url, title, description, h1 };
-  } catch {
-    return null;
+    const $ = cheerio.load(await res.text());
+    return {
+      url,
+      title: $("title").first().text().trim().slice(0, 160),
+      description: (
+        $('meta[name="description"]').attr("content") ||
+        $('meta[property="og:description"]').attr("content") ||
+        ""
+      ).trim().slice(0, 320),
+      headings: $("h1").map((_, el) => $(el).text().trim()).get().filter(Boolean).slice(0, 3).join(" | ").slice(0, 220)
+    };
+  } catch (err) {
+    return { url, note: "Scraped via Search Grounding" };
   }
 }
+
+const WRAPPED_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    brandName: { type: Type.STRING },
+    category: { type: Type.STRING },
+    tagline: { type: Type.STRING },
+    productsSummary: { type: Type.STRING },
+    brandVoice: { type: Type.STRING },
+    rarityTag: { type: Type.STRING },
+    receiptKeywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+    storyCaption: { type: Type.STRING },
+    slide1_hook: { type: Type.STRING },
+    slide1_sub: { type: Type.STRING },
+    slide2_pctA: { type: Type.INTEGER },
+    slide2_labelA: { type: Type.STRING },
+    slide2_pctB: { type: Type.INTEGER },
+    slide2_labelB: { type: Type.STRING },
+    slide2_note: { type: Type.STRING },
+    slide3_archetype: { type: Type.STRING },
+    slide3_roast: { type: Type.STRING },
+    slide3_deeperRoast: { type: Type.STRING },
+    slide4_obsession: { type: Type.STRING },
+    slide4_evidence: { type: Type.STRING },
+    slide5_award: { type: Type.STRING },
+    slide5_citation: { type: Type.STRING },
+    slide6_prediction: { type: Type.STRING },
+    slide6_sub: { type: Type.STRING }
+  },
+  required: [
+    "brandName", "category", "tagline", "productsSummary", "brandVoice",
+    "rarityTag", "receiptKeywords", "storyCaption",
+    "slide1_hook", "slide1_sub", "slide2_pctA", "slide2_labelA", "slide2_pctB",
+    "slide2_labelB", "slide2_note", "slide3_archetype", "slide3_roast",
+    "slide3_deeperRoast", "slide4_obsession", "slide4_evidence",
+    "slide5_award", "slide5_citation", "slide6_prediction", "slide6_sub"
+  ]
+};
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed. Use POST." });
-  }
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const { brandName, handleOrUrl, categoryHint, apiKey } = req.body || {};
-    const key = apiKey || process.env.GEMINI_API_KEY;
+    const { brandName = "", handleOrUrl = "", categoryHint = "auto", apiKey } = req.body || {};
+    const resolvedKey = (apiKey || process.env.GEMINI_API_KEY || "").trim();
 
-    if (!key) {
-      return res.status(400).json({ error: "Missing GEMINI_API_KEY in environment." });
-    }
-    if (!brandName && !handleOrUrl) {
-      return res.status(400).json({ error: "Provide a brand name, website URL, or handle." });
+    if (!resolvedKey) {
+      return res.status(500).json({ error: "Server missing GEMINI_API_KEY in Vercel Environment Variables." });
     }
 
-    const scraped = await scrapeMetadata(handleOrUrl);
-    const ai = new GoogleGenAI({ apiKey: key });
+    const scraped = await scrapeWebsiteSignals(handleOrUrl);
+    const ai = new GoogleGenAI({ apiKey: resolvedKey });
 
-    const prompt = `You are an admiring, insightful brand strategist creating an inspiring, celebratory 6-slide "2026 Brand Wrapped" showcase.
-Celebrate what this brand actually built, launched, and achieved in 2026. Use zero cynicism, zero insults, and zero negative sarcasm.
-Brand Name: ${brandName || "Unknown"}
-Website / Handle: ${handleOrUrl || "None"}
-Category Hint: ${categoryHint || "Auto"}
-Scraped Website Metadata: ${scraped ? JSON.stringify(scraped) : "None"}
-
-Return ONLY valid JSON matching this exact schema:
-{
-  "brandName": "string",
-  "category": "string",
-  "tagline": "string",
-  "productsSummary": "string",
-  "brandVoice": "string",
-  "slide1_hook": "celebratory 1-sentence 2026 milestone & impact hook",
-  "slide1_sub": "inspiring subtitle highlighting flagship offerings or launches",
-  "slide2_pctA": 88,
-  "slide2_labelA": "positive superpower label (e.g. Relentless Innovation)",
-  "slide2_pctB": 12,
-  "slide2_labelB": "positive craft label (e.g. Obsessing Over Craft)",
-  "slide2_note": "1-sentence playful brand-vibe estimate note",
-  "slide3_archetype": "aspirational, prestigious 2-4 word title (e.g. The Category Architect)",
-  "slide3_roast": "proud 2-sentence celebratory spotlight of what sets their 2026 work apart",
-  "slide3_deeperRoast": "inspiring deep-dive takeaway about their 2026 execution",
-  "slide4_obsession": "2-4 word signature 2026 craft & focus",
-  "slide4_evidence": "1-2 sentence real public evidence from their site/offerings",
-  "slide5_award": "celebratory, share-worthy 2026 Founder Honor title",
-  "slide5_citation": "1-sentence proud citation",
-  "slide6_prediction": "ambitious, visionary 2027 forecast",
-  "slide6_sub": "short founder-proud closing line",
-  "rarityTag": "TOP 0.8% CATEGORY LEADER",
-  "receiptKeywords": ["trait one", "trait two", "trait three"],
-  "storyCaption": "proud, founder-ready 1-sentence Instagram Story caption tailored to this brand"
-}`;
+    const prompt = `You are an inspiring, celebratory brand strategist creating "BRAND WRAPPED: 2026 Founder Edition".
+Research the real brand below using Google Search and scraped metadata, then celebrate their real 2026 work, launches, and brand identity across 6 shareable slides.
+- Brand Name: "${brandName || "(infer from URL/handle)"}"
+- Website/Handle: "${handleOrUrl || "none"}"
+- Category Hint: "${categoryHint}"
+- Scraped Metadata: ${JSON.stringify(scraped || {})}
+Rules: Be celebratory, positive, and founder-proud (no insults or negative cynicism). Verify real products and 2026 highlights via Google Search. Never invent revenue or customer numbers; keep Slide 2 percentages as playful brand-energy splits summing to 100.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
-        responseMimeType: "application/json"
+        responseMimeType: "application/json",
+        responseSchema: WRAPPED_SCHEMA,
+        temperature: 0.75
       }
     });
 
-    const text = response.text?.trim();
-    if (!text) {
-      return res.status(502).json({ error: "Empty response from Gemini API." });
-    }
+    const parsed = JSON.parse(response.text);
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const sources = chunks
+      .filter((c) => c.web?.uri)
+      .map((c) => ({ title: c.web.title || c.web.uri, uri: c.web.uri }))
+      .slice(0, 5);
 
-    const wrapped = JSON.parse(text);
-    const sources = scraped?.url ? [{ title: scraped.title || scraped.url, uri: scraped.url }] : [];
-
-    return res.status(200).json({ wrapped, scraped, sources });
+    return res.status(200).json({ wrapped: parsed, scraped, sources });
   } catch (err) {
-    console.error("Error in /api/unwrap:", err);
-    return res.status(500).json({ error: err.message || "Failed to analyze brand." });
+    console.error("Vercel unwrap error:", err);
+    return res.status(500).json({ error: err.message || "AI audit failed." });
   }
 }
